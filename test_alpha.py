@@ -159,7 +159,11 @@ check("register both hooks", set(ctx.hooks) == {"pre_llm_call", "post_llm_call"}
 
 pre = ctx.hooks["pre_llm_call"](session_id="live-1")
 check("pre returns context", isinstance(pre, dict) and "context" in pre, str(pre)[:80])
-check("pre context has table", "时间展开表" in pre["context"] and "昨天=" in pre["context"] and "今天=" in pre["context"], pre["context"][:120])
+_loc = mod._resolve_locale()
+if _loc == "zh":
+    check("pre context has table (zh)", "时间展开表" in pre["context"] and "昨天=" in pre["context"] and "今天=" in pre["context"], pre["context"][:120])
+else:
+    check("pre context has table (en)", "Date expansion table" in pre["context"] and "yesterday=" in pre["context"] and "today=" in pre["context"], pre["context"][:120])
 
 audit_file = Path(AUDIT_DIR) / f"audit-{datetime.now().strftime('%Y-%m')}.jsonl"
 ctx.hooks["post_llm_call"](assistant_response="", session_id="live-1", model="m")
@@ -177,9 +181,11 @@ check("post zero-hit → no new write", n_lines == 1, f"lines={n_lines}")
 
 # ---------- 7. locale resolution ----------
 os.environ.pop("CLOCKWISE_LOCALE", None)
-check("locale from config.json = zh", mod._resolve_locale() == "zh")
-os.environ["CLOCKWISE_LOCALE"] = "en"
-check("locale env override = en", mod._resolve_locale() == "en")
+_shipped = json.load(open(Path(PLUGIN).parent / "config.json")).get("locale") or "en"
+check(f"locale resolution = shipped config ({_shipped})", mod._resolve_locale() == _shipped)
+_other = "zh" if _shipped == "en" else "en"
+os.environ["CLOCKWISE_LOCALE"] = _other
+check(f"env override wins (={_other})", mod._resolve_locale() == _other)
 os.environ.pop("CLOCKWISE_LOCALE")
 
 print()
