@@ -1,4 +1,4 @@
-"""clockwise (对表) — complete per-turn time mechanism for Hermes Agent (alpha).
+"""clockwise (对表) — complete per-turn time mechanism for Hermes Agent.
 
 Namesake: Heraclitus DK B30 — πῦρ ἀείζωον, ἁπτόμενον μέτρα καὶ ἀποσβεννύμενον
 μέτρα: ever-living fire, kindled and extinguished in measures. The clock is
@@ -35,7 +35,7 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-_VERSION = "0.2.2-alpha"
+_VERSION = "0.2.2"
 
 # ---------------------------------------------------------------- locales
 
