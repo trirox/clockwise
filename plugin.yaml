@@ -1,5 +1,5 @@
 name: clockwise
-version: "0.2.1-alpha"
+version: "0.2.2-alpha"
 requires_hermes: ">=1.0.0"
 description: >
   Complete per-turn time mechanism. pre_llm_call injects the authoritative clock,
