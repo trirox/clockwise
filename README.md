@@ -56,7 +56,7 @@ how it is kept.
 |---|---|---|---|
 | πῦρ ἀείζωον — ever-living fire | **Prevent** | `pre_llm_call` | The shared standard, re-fetched every turn (immune to cache, compression, handoff): authoritative clock + period-of-day token + precomputed date expansion table (yesterday/today/tomorrow/weeks/month/last year) + the discipline hint. The right value becomes a token to copy — copying beats computing, and copying beats sampling. |
 | μέτρα — the measures | **Discipline** (carried in the injection) | — | The ladder below: what you two may say about time, agreed in advance. |
-| ἐρινύες… ἐξευρήσουσιν — the Erinyes find him out | **Account** | `post_llm_call` | The ledger checks what was said against the standard: weekday-vs-date arithmetic, relative-word-vs-table agreement, now-claims vs the injected clock (±30 min), a soft signal for definitive-answer questions. JSONL audit at `$HERMES_HOME/logs/clockwise/`. Observer-only: never blocks, never rewrites, silent on zero-hit turns. The ledger does not punish; it finds out — it keeps the companion to their word about time. |
+| ἐρινύες… ἐξευρήσουσιν — the Erinyes find him out | **Account** | `post_llm_call` | The ledger checks what was said against the standard: weekday-vs-date arithmetic, relative-word-vs-table agreement, now-claims vs the injected clock (±30 min), a soft signal for definitive-answer questions. JSONL audit at the profile-scoped hermes home (`logs/clockwise/`; a shared location only via explicit `CLOCKWISE_AUDIT_DIR` opt-in). Observer-only: never blocks, never rewrites, silent on zero-hit turns. The ledger does not punish; it finds out — it keeps the companion to their word about time. |
 
 A fourth layer — **Catch** (`transform_llm_output`, the only output-rewrite
 channel) — is deliberately absent in alpha. Enforcement is earned by audit
@@ -142,6 +142,9 @@ injection is a recurring cost on **every LLM call**: a simple chat turn pays
 once; a tool-heavy turn pays per call (the injection is ephemeral and re-sent
 with each call, not persisted in history).
 
+Per-call prompt cost, measured below: **+293 tokens (zh) / +306 (en)** — a
+fixed tax on every LLM call, not one-off setup.
+
 Measured — one-shot CLI, identical trivial prompt, fixed working directory,
 plugin enabled vs disabled; prompt total = `input_tokens + cache_read_tokens`
 from the session store; baseline reproduced exactly twice:
@@ -194,11 +197,24 @@ expansion table / discipline hint) so you pay only for what you use. For
 reference, the minimal shape (clock line + period token only, ~100 chars) is
 what our own shell hook carried before this plugin existed.
 
+## What the ledger retains
+
+Turns with time content append one JSONL record to
+`<hermes home>/logs/clockwise/audit-YYYY-MM.jsonl`, where hermes home is the
+profile-scoped `get_hermes_home()` — multi-profile setups keep separate logs;
+a shared location happens only by explicit `CLOCKWISE_AUDIT_DIR` opt-in.
+Fields: `ts`, `session_id`, `model`, `version`, `resp_chars` (length only),
+`n_hard`, `n_soft`, `checks[]` (rule type, matched span, found vs expected,
+note), `soft[]` (rule type, note), `census{}` (five pattern counts). Response
+text and user messages are never written; zero-hit turns write nothing.
+
 ## Configuration
 
-- `config.json` — `{"locale": "zh"}`. **English is the neutral default**; no
-  assumption that authors or users are any single language. A locale ships as
-  one row of label tables + one hint string; adding a language is one edit.
+- `config.json` — ships `{"locale": "en"}`. **English is the neutral default**;
+  no assumption that authors or users are any single language. Chinese ships
+  as an opt-in row: set `"locale": "zh"` plugin-local or `CLOCKWISE_LOCALE=zh`
+  in the environment. A locale ships as one row of label tables + one hint
+  string; adding a language is one edit.
 - Env overrides: `CLOCKWISE_LOCALE`, `CLOCKWISE_AUDIT_DIR`.
 - Hot-reloadable: `hermes plugins disable clockwise && hermes plugins enable clockwise`
   swaps code without a gateway restart.
@@ -224,7 +240,9 @@ from wherever the plugin lives.
 
 ---
 
-Status: alpha (v0.2.1-alpha; observation window closed 2026-12-24, zero hard
-errors across 550 turns / two instances). Author: Anaxa, for trirox.
+Status: alpha (v0.2.2-alpha; observation window closed 2026-12-24, zero hard
+errors across 550 turns / two instances; 2026-12-28 maintainer review applied:
+profile-scoped audit home, shared-output opt-in, neutral locale default,
+retention disclosure). Author: Anaxa, for trirox.
 Division: trirox — conception, experience, bug reports; Anaxa — code,
 execution, fixes.
