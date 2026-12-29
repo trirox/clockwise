@@ -19,9 +19,10 @@ Layering (alpha = prevent + account; catch deferred pending audit data):
 
 Locale-aware: English is the neutral default; zh ships as a label table.
 Adding a locale = adding one entry to each label dict + one hint string.
-Config: plugin-local config.json {"locale": "zh"}; env CLOCKWISE_LOCALE
-overrides. Audit dir: env CLOCKWISE_AUDIT_DIR or
-$HERMES_HOME/logs/clockwise/audit-YYYY-MM.jsonl.
+Config: plugin-local config.json ships {"locale": "en"} (neutral default;
+zh is an opt-in row); env CLOCKWISE_LOCALE overrides. Audit dir:
+profile-scoped get_hermes_home()/logs/clockwise/audit-YYYY-MM.jsonl;
+shared output is an explicit opt-in via env CLOCKWISE_AUDIT_DIR.
 
 Failure policy: every handler is wrapped; pre_llm_call fails open (None on
 error — the turn proceeds without injection rather than dying), post_llm_call
@@ -34,7 +35,7 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-_VERSION = "0.2.1-alpha"
+_VERSION = "0.2.2-alpha"
 
 # ---------------------------------------------------------------- locales
 
@@ -144,7 +145,8 @@ def _build_injection(now, locale):
     else:
         period = f"Time-of-day: {label}."
     table_head = "时间展开表：" if zh else "Date expansion table: "
-    return f"{base}。{period}\n{table_head}{_expansion(now, locale)}\n{_HINTS['zh' if zh else 'en']}"
+    sep = "。" if zh else ". "
+    return f"{base}{sep}{period}\n{table_head}{_expansion(now, locale)}\n{_HINTS['zh' if zh else 'en']}"
 
 
 # ---------------------------------------------------------------- scanning
@@ -324,11 +326,19 @@ def _scan(text, session_id, user_message=""):
 # ---------------------------------------------------------------- audit sink
 
 def _audit_dir():
+    """Audit sink: shared output is an explicit opt-in (env CLOCKWISE_AUDIT_DIR);
+    the default is the profile-scoped Hermes home, so multi-profile setups
+    never mix session records into one file."""
     env = os.environ.get("CLOCKWISE_AUDIT_DIR")
     if env:
         return Path(env)
-    home = Path(os.environ.get("HERMES_HOME", str(Path.home() / ".hermes")))
-    return home / "logs" / "clockwise"
+    try:
+        from hermes_constants import get_hermes_home
+        return get_hermes_home() / "logs" / "clockwise"
+    except Exception:
+        # Platform package absent (standalone harness): fall back to process env.
+        home = Path(os.environ.get("HERMES_HOME", str(Path.home() / ".hermes")))
+        return home / "logs" / "clockwise"
 
 
 def _audit_append(record):
