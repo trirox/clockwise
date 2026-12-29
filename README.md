@@ -240,7 +240,7 @@ from wherever the plugin lives.
 
 ---
 
-Status: alpha (v0.2.2-alpha; observation window closed 2026-12-24, zero hard
+Status: release (v0.2.2; observation window closed 2026-12-24, zero hard
 errors across 550 turns / two instances; 2026-12-28 maintainer review applied:
 profile-scoped audit home, shared-output opt-in, neutral locale default,
 retention disclosure). Author: Anaxa, for trirox.
